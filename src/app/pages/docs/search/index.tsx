@@ -246,6 +246,7 @@ export default function GlobalSearch() {
               : "❌ خطا در ذخیره مدخل دانش"
           }]);
         }
+        setAiLoading(false);
       } else {
         const maxResults = results.results.slice(0, 20);
         const payload = {
@@ -255,12 +256,67 @@ export default function GlobalSearch() {
           serverName: selectedServer.name,
           history: aiMessages,
         };
-        console.log("AI: sending limited results", {originalCount: results.results.length, limitedCount: maxResults.length, payloadSize: JSON.stringify(payload).length});
-        const res = await axios.post("/ai/analyze", payload);
-        console.log("AI: /ai/analyze response status", res.status);
-        const answer = res.data?.answer || "پاسخی دریافت نشد.";
-        console.log("AI: answer received", {answerLength: answer.length});
-        setAiMessages((prev) => [...prev, { role: "assistant", content: answer }]);
+        console.log("AI: sending limited results", {originalCount: results.results.length, limitedCount: maxResults.length});
+
+        const streamRes = await fetch("/api/ai/analyze-stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (!streamRes.ok) {
+          const errData = await streamRes.json().catch(() => null);
+          throw new Error(errData?.message || `HTTP ${streamRes.status}`);
+        }
+
+        const assistantIndex = updatedMessages.length;
+        setAiMessages((prev) => [...prev, { role: "assistant", content: "" }]);
+
+        const reader = streamRes.body!.getReader();
+        const decoder = new TextDecoder();
+        let fullAnswer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value, { stream: true });
+          const lines = chunk.split("\n");
+
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const data = line.slice(6).trim();
+
+            if (data === "[DONE]") continue;
+
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.text) {
+                fullAnswer += parsed.text;
+                setAiMessages((prev) => {
+                  const next = [...prev];
+                  next[assistantIndex] = { role: "assistant", content: fullAnswer };
+                  return next;
+                });
+              }
+              if (parsed.error) {
+                throw new Error(parsed.error);
+              }
+            } catch (parseErr: any) {
+              if (parseErr.message && parseErr.message !== "خطا") {
+                console.warn("SSE parse warning:", parseErr.message);
+              }
+            }
+          }
+        }
+
+        if (!fullAnswer) {
+          setAiMessages((prev) => {
+            const next = [...prev];
+            next[assistantIndex] = { role: "assistant", content: "پاسخی دریافت نشد." };
+            return next;
+          });
+        }
       }
     } catch (err: any) {
       console.log("AI: error caught", {hasResponse: !!err?.response, status: err?.response?.status, data: err?.response?.data, message: err?.message});
