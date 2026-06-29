@@ -1,7 +1,7 @@
 {
   "nav": {
     "dashboards": {
-      "dashboards": "لوحات التحكم",
+      "dashboards": "التقارير",
       "sales": "المبيعات",
       "crm-analytics": "تحليلات CRM",
       "orders": "الطلبات",
@@ -187,7 +187,8 @@
       "attributions": "الإسنادات",
       "changelogs": "سجل التغيير",
       "help-center": "مركز المساعدة",
-      "users-permissions": "المستخدمون والصلاحيات"
+      "users-permissions": "المستخدمون والصلاحيات",
+      "search": "بحث"
     },
     "settings": {
       "settings": "الإعدادات",

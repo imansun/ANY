@@ -1,7 +1,7 @@
 {
   "nav": {
     "dashboards": {
-      "dashboards": "仪表板",
+      "dashboards": "报告",
       "sales": "销售",
       "crm-analytics": "CRM分析",
       "orders": "订单",
@@ -187,7 +187,8 @@
       "attributions": "归属",
       "changelogs": "变更日志",
       "help-center": "帮助中心",
-      "users-permissions": "用户与权限"
+      "users-permissions": "用户与权限",
+      "search": "搜索"
     },
     "settings": {
       "settings": "设置",

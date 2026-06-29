@@ -1,9 +1,11 @@
+import clsx from "clsx";
 import { useState, useRef, useEffect } from "react";
 import {
   ChevronLeftIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/20/solid";
 import { Input } from "@/components/ui";
+import { useHighlight } from "@/hooks";
 import type { ViewMode, SchemaInfo } from "..";
 
 interface HeaderProps {
@@ -19,6 +21,7 @@ interface HeaderProps {
   onBackToTables: () => void;
   searchQuery: string;
   onSearch: (q: string) => void;
+  onSearchResultSelect: (result: { database: string; schema: string; tableName: string }) => void;
   searchResults: any[];
   searching: boolean;
 }
@@ -35,6 +38,7 @@ export function Header({
   onBackToTables,
   searchQuery,
   onSearch,
+  onSearchResultSelect,
   searchResults,
   searching,
 }: HeaderProps) {
@@ -73,9 +77,9 @@ export function Header({
         <SearchBox
           searchQuery={searchQuery}
           onSearch={onSearch}
+          onSearchResultSelect={onSearchResultSelect}
           searchResults={searchResults}
           searching={searching}
-          onSelectSchema={onBackToSchemas}
         />
         <select
           value={selectedServer}
@@ -93,18 +97,31 @@ export function Header({
   );
 }
 
+function HighlightedText({ text, query, className }: { text: string; query: string; className?: string }) {
+  const chunks = useHighlight({ text, query });
+  return (
+    <span className={className}>
+      {chunks.map((part, i) => (
+        <span key={i} className={clsx(part.match && "bg-secondary text-white rounded px-0.5")}>
+          {part.text}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function SearchBox({
   searchQuery,
   onSearch,
+  onSearchResultSelect,
   searchResults,
   searching,
-  onSelectSchema,
 }: {
   searchQuery: string;
   onSearch: (q: string) => void;
+  onSearchResultSelect: (result: { database: string; schema: string; tableName: string }) => void;
   searchResults: any[];
   searching: boolean;
-  onSelectSchema: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -150,13 +167,18 @@ function SearchBox({
                   className="cursor-pointer px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-dark-600"
                   onClick={() => {
                     setOpen(false);
-                    onSelectSchema();
+                    onSearchResultSelect(r);
                   }}
                 >
                   <span className="font-medium text-gray-700 dark:text-dark-100">
-                    {r.schema}.{r.tableName}
+                    {r.database && <span className="text-primary">{r.database}.</span>}
+                    <HighlightedText text={r.schema} query={searchQuery} />.<HighlightedText text={r.tableName} query={searchQuery} />
                   </span>
-                  <p className="mt-0.5 text-gray-400">{r.description}</p>
+                  <p className="mt-0.5 flex items-center gap-2 text-gray-400">
+                    {r.schemaName && <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] dark:bg-dark-600"><HighlightedText text={r.schemaName} query={searchQuery} /></span>}
+                    {r.module && <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary"><HighlightedText text={r.module} query={searchQuery} /></span>}
+                    {r.columnName && !r.schemaName && <HighlightedText text={r.columnName} query={searchQuery} />}
+                  </p>
                 </li>
               ))}
             </ul>

@@ -1,7 +1,7 @@
 {
   "nav": {
     "dashboards": {
-      "dashboards": "داشبوردها",
+      "dashboards": "گزارشات",
       "sales": "فروش",
       "crm-analytics": "تحلیل CRM",
       "orders": "سفارش‌ها",
@@ -188,7 +188,8 @@
       "changelogs": "تغییرات نسخه",
       "audit-logs": "لاگ‌های سیستمی",
       "help-center": "راهنمای دیتابیس",
-      "users-permissions": "کاربران و دسترسی‌ها"
+      "users-permissions": "کاربران و دسترسی‌ها",
+      "search": "جستجو"
     },
     "settings": {
       "settings": "تنظیمات",

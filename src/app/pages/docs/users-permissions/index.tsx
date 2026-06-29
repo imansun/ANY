@@ -1,30 +1,19 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
 import {
+  ColumnFiltersState,
   flexRender,
   getCoreRowModel,
-  getExpandedRowModel,
   getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
+  PaginationState,
   SortingState,
   useReactTable,
-  type ColumnDef,
-  type Row,
 } from "@tanstack/react-table";
-import {
-  Popover,
-  PopoverButton,
-  PopoverPanel,
-  Transition,
-} from "@headlessui/react";
-import { Cog6ToothIcon } from "@heroicons/react/24/outline";
-import { ChevronUpIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useLocalStorage } from "@/hooks";
 import { Page } from "@/components/shared/Page";
-import { Badge } from "@/components/ui/Badge";
 import {
-  Button,
   Card,
   Table,
   THead,
@@ -35,147 +24,50 @@ import {
 } from "@/components/ui";
 import { TableSortIcon } from "@/components/shared/table/TableSortIcon";
 import { ColumnFilter } from "@/components/shared/table/ColumnFilter";
-import {
-  PaginationSection,
-} from "@/components/shared/table/PaginationSection";
-import {
-  TableSettings,
-  type TableSettings as TableSettingsType,
-} from "@/components/shared/table/TableSettings";
+import { PaginationSection } from "@/components/shared/table/PaginationSection";
+import { TableSettings as TableSettingsType } from "@/components/shared/table/TableSettings";
 import axios from "@/utils/axios";
 
-interface Server {
-  name: string;
-  host: string;
-}
-
-interface ColumnMeta {
-  name: string;
-  type: string;
-  maxLen: number | null;
-  nullable: string;
-  description: string;
-}
-
-function renderValue(val: any): string {
-  if (val === null || val === undefined) return "";
-  if (typeof val === "boolean") return val ? "بله" : "خیر";
-  return String(val);
-}
-
-function SubRow({ row }: { row: Row<any> }) {
-  const user = row.original;
-  const groups = user._groups ?? [];
-  const policies = user._policySummary ?? [];
-  const roles = user._roles ?? [];
-
-  return (
-    <div className="dark:bg-dark-750 bg-gray-50 p-4 ltr:left-0 rtl:right-0">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div>
-          <h4 className="text-sm font-semibold text-gray-700 dark:text-dark-200 mb-2">
-            گروه‌ها ({groups.length})
-          </h4>
-          {groups.length === 0 && <p className="text-xs text-gray-400">هیچ گروهی یافت نشد</p>}
-          {groups.map((g: any, gi: number) => (
-            <div
-              key={gi}
-              className="text-xs text-gray-600 dark:text-dark-300 py-1 px-2 bg-white dark:bg-dark-700 rounded mb-1 border border-gray-200 dark:border-dark-border"
-            >
-              <span className="font-medium">
-                {g._groupName || g.GroupRef || g.GroupID || `گروه ${gi + 1}`}
-              </span>
-            </div>
-          ))}
-        </div>
-        <div>
-          <h4 className="text-sm font-semibold text-gray-700 dark:text-dark-200 mb-2">
-            خط مشی‌های دسترسی ({user._policyTotal ?? 0})
-            <span className="text-[10px] font-normal text-gray-400 mr-2">
-              ({user._userPolicyCount ?? 0} مستقیم /{" "}
-              {user._groupPolicyCount ?? 0} گروهی)
-            </span>
-          </h4>
-          {(!policies || policies.length === 0) && (
-            <p className="text-xs text-gray-400">هیچ خط مشی دسترسی یافت نشد</p>
-          )}
-          {policies.slice(0, 20).map((pg: any, pgi: number) => (
-            <div
-              key={pgi}
-              className="text-xs text-gray-600 dark:text-dark-300 py-1.5 px-2 bg-white dark:bg-dark-700 rounded mb-1 border border-gray-200 dark:border-dark-border"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="font-medium truncate max-w-[160px]"
-                  title={pg.entityTypeName}
-                >
-                  {pg.entityTypeName || "سایر"}
-                </span>
-                <Badge variant="soft" color="info" className="text-[10px] shrink-0">
-                  {pg.totalCount}
-                </Badge>
-              </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[10px] text-gray-400">
-                  {pg.operationType}
-                </span>
-                <span className="text-[10px] text-green-600">
-                  {pg.allowedCount} مجاز
-                </span>
-                {pg.deniedCount > 0 && (
-                  <span className="text-[10px] text-red-500">
-                    {pg.deniedCount} ممنوع
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
-          {policies.length > 20 && (
-            <p className="text-[10px] text-gray-400 mt-1">
-              ... و {policies.length - 20} گروه دیگر
-            </p>
-          )}
-        </div>
-        <div>
-          <h4 className="text-sm font-semibold text-gray-700 dark:text-dark-200 mb-2">
-            نقش‌ها ({roles.length})
-          </h4>
-          {roles.length === 0 && <p className="text-xs text-gray-400">هیچ نقشی یافت نشد</p>}
-          {roles.map((r: any, ri: number) => (
-            <div
-              key={ri}
-              className="text-xs text-gray-600 dark:text-dark-300 py-1 px-2 bg-white dark:bg-dark-700 rounded mb-1 border border-gray-200 dark:border-dark-border"
-            >
-              <span className="font-medium">
-                {r.RoleName || r.Name || r._roleName || `نقش ${ri + 1}`}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
+import { createColumns, sqlTypeToFilterType } from "./columns";
+import { type Server, type UsersPermissionsResponse } from "./data";
+import { Toolbar } from "./Toolbar";
 
 export default function UsersPermissions() {
   const [servers, setServers] = useState<Server[]>([]);
   const [selectedServer, setSelectedServer] = useState<string>("");
   const [dbs, setDbs] = useState<string[]>([]);
   const [selectedDb, setSelectedDb] = useState<string>("");
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<UsersPermissionsResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [debugInfo, setDebugInfo] = useState<string>("");
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState({});
-  const [columnPinning, setColumnPinning] = useState({});
-  const [expandedRows, setExpandedRows] = useState({});
-  const [tableSettings, setTableSettings] = useState<TableSettingsType>({
-    enableSorting: true,
-    enableColumnFilters: true,
-    enableFullScreen: false,
-    enableRowDense: false,
-  });
+  const [sorting, setSorting] = useLocalStorage<SortingState>(
+    "sorting-users-permissions",
+    [],
+  );
+  const [columnVisibility, setColumnVisibility] = useLocalStorage(
+    "column-visibility-users-permissions",
+    {},
+  );
+  const [columnPinning, setColumnPinning] = useLocalStorage(
+    "column-pinning-users-permissions",
+    {},
+  );
+  const [pagination, setPagination] = useLocalStorage<PaginationState>(
+    "pagination-users-permissions",
+    { pageIndex: 0, pageSize: 20 },
+  );
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const typeMapRef = useRef<Record<string, string>>({});
+  const [tableSettings, setTableSettings] = useLocalStorage<TableSettingsType>(
+    "table-settings-users-permissions",
+    {
+      enableSorting: true,
+      enableColumnFilters: true,
+      enableFullScreen: false,
+      enableRowDense: false,
+    },
+  );
 
   useEffect(() => {
     axios.get("/servers").then((res) => {
@@ -187,6 +79,7 @@ export default function UsersPermissions() {
 
   useEffect(() => {
     if (!selectedServer) return;
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
     axios
       .get(`/help-center/${encodeURIComponent(selectedServer)}`)
       .then((res) => {
@@ -203,11 +96,39 @@ export default function UsersPermissions() {
     setError("");
     setDebugInfo("");
     try {
+      const typeMap = typeMapRef.current;
+
+      const filtersParam = columnFilters
+        .filter((f) => {
+          const v = f.value;
+          if (v === null || v === undefined) return false;
+          if (typeof v === "string" && !v) return false;
+          if (Array.isArray(v) && v.every((x: any) => x === null || x === "" || x === undefined)) return false;
+          return true;
+        })
+        .map((f) => ({
+          id: f.id,
+          value: f.value,
+          filterType: sqlTypeToFilterType(typeMap[f.id] || "text"),
+        }));
+
       const res = await axios.get(
         `/users-permissions/${encodeURIComponent(selectedServer)}/${encodeURIComponent(selectedDb)}/summary`,
+        {
+          params: {
+            page: pagination.pageIndex + 1,
+            pageSize: pagination.pageSize,
+            filters: filtersParam.length > 0 ? JSON.stringify(filtersParam) : undefined,
+          },
+        },
       );
       const dt = res.data;
       setData(dt);
+      if (dt?.userColumns) {
+        typeMapRef.current = Object.fromEntries(
+          dt.userColumns.map((c: any) => [c.name, c.type]),
+        );
+      }
       if (dt?.discoveredTables) {
         const tbl = dt.discoveredTables;
         const parts: string[] = [];
@@ -226,7 +147,7 @@ export default function UsersPermissions() {
       setData(null);
     }
     setLoading(false);
-  }, [selectedServer, selectedDb]);
+  }, [selectedServer, selectedDb, pagination.pageIndex, pagination.pageSize, columnFilters]);
 
   useEffect(() => {
     fetchData();
@@ -234,69 +155,9 @@ export default function UsersPermissions() {
 
   const columnsMeta = data?.userColumns ?? [];
   const users = data?.users ?? [];
+  const totalPages = data?.pagination?.totalPages ?? 0;
 
-  const columns = useMemo<ColumnDef<any>[]>(() => {
-    const cols: ColumnDef<any>[] = columnsMeta.map((col: ColumnMeta) => ({
-      id: col.name,
-      accessorKey: col.name,
-      header: col.description || col.name,
-      label: col.description || col.name,
-      enableSorting: true,
-      enableColumnFilter: true,
-      cell: ({ getValue }) => {
-        const val = getValue();
-        return (
-          <span
-            className="text-sm text-gray-700 dark:text-dark-200 max-w-[200px] truncate block"
-            title={renderValue(val)}
-          >
-            {renderValue(val)}
-          </span>
-        );
-      },
-    }));
-
-    cols.push({
-      id: "actions",
-      header: "دسترسی‌ها",
-      label: "دسترسی‌ها",
-      enableSorting: false,
-      enableColumnFilter: false,
-      isHiddenColumn: true,
-      cell: ({ row }) => {
-        const groups = row.original._groups ?? [];
-        const actions = row.original._actions ?? [];
-        const roles = row.original._roles ?? [];
-        const total =
-          groups.length +
-          actions.length +
-          roles.length +
-          (row.original._policyTotal ?? 0);
-        return (
-          <div className="flex items-center gap-1">
-            <Badge variant="soft" color="primary">
-              {total}
-            </Badge>
-            <Button
-              isIcon
-              className="size-7 rounded-full"
-              variant="flat"
-              onClick={row.getToggleExpandedHandler()}
-            >
-              <ChevronUpIcon
-                className={clsx(
-                  "size-4.5 transition-transform",
-                  row.getIsExpanded() && "rotate-180",
-                )}
-              />
-            </Button>
-          </div>
-        );
-      },
-    });
-
-    return cols;
-  }, [columnsMeta]);
+  const columns = useMemo(() => createColumns(columnsMeta), [columnsMeta]);
 
   const table = useReactTable({
     data: users,
@@ -305,22 +166,28 @@ export default function UsersPermissions() {
       sorting,
       columnVisibility,
       columnPinning,
-      expanded: expandedRows,
+      pagination,
       tableSettings,
+      columnFilters,
     },
-    meta: {
-      setTableSettings,
-    },
+    meta: { setTableSettings },
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     onColumnPinningChange: setColumnPinning,
-    onExpandedChange: setExpandedRows,
+    onPaginationChange: setPagination,
+    onColumnFiltersChange: (updater) => {
+      setColumnFilters((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        return next;
+      });
+      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+    },
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getRowCanExpand: () => true,
+    manualPagination: true,
+    manualFiltering: true,
+    pageCount: totalPages,
     enableSorting: tableSettings.enableSorting,
     enableColumnFilters: tableSettings.enableColumnFilters,
     autoResetAll: false,
@@ -329,76 +196,15 @@ export default function UsersPermissions() {
   return (
     <Page title="کاربران و دسترسی‌ها">
       <div className="flex flex-col h-[calc(100vh-4rem)]">
-        <div className="flex items-center gap-4 px-(--margin-x) py-4 border-b border-gray-200 dark:border-dark-border">
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600 dark:text-dark-400">
-              سرور:
-            </label>
-            <select
-              className="select select-sm w-40"
-              value={selectedServer}
-              onChange={(e) => setSelectedServer(e.target.value)}
-            >
-              {servers.map((s) => (
-                <option key={s.name} value={s.name}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600 dark:text-dark-400">
-              دیتابیس:
-            </label>
-            <select
-              className="select select-sm w-48"
-              value={selectedDb}
-              onChange={(e) => setSelectedDb(e.target.value)}
-            >
-              {dbs.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </div>
-          {users.length > 0 && (
-            <Badge variant="soft" color="info">
-              {users.length} کاربر
-            </Badge>
-          )}
-          <div className="mr-auto flex items-center gap-2">
-            <Popover className="relative">
-              <PopoverButton
-                isIcon
-                variant="flat"
-                className="size-8 rounded-full"
-                as={Button}
-                aria-label="تنظیمات جدول"
-                title="تنظیمات جدول"
-              >
-                <Cog6ToothIcon className="size-5" />
-              </PopoverButton>
-              <Transition
-                as={PopoverPanel}
-                enter="transition ease-out"
-                enterFrom="opacity-0 translate-y-2"
-                enterTo="opacity-100 translate-y-0"
-                leave="transition ease-in"
-                leaveFrom="opacity-100 translate-y-0"
-                leaveTo="opacity-0 translate-y-2"
-                style={{ width: "16rem", maxHeight: "27rem" }}
-                anchor={{ to: "bottom end", gap: 12 }}
-                className="text-xs-plus ring-primary-500/50 dark:border-dark-500 dark:bg-dark-750 absolute z-100 flex flex-col rounded-md border border-gray-300 bg-white shadow-lg shadow-gray-200/50 outline-hidden focus-visible:ring-3 focus-visible:outline-hidden dark:shadow-none"
-              >
-                <h3 className="text-sm-plus dark:text-dark-100 px-3 pt-2.5 font-medium tracking-wide text-gray-800">
-                  تنظیمات جدول
-                </h3>
-                <TableSettings table={table} />
-              </Transition>
-            </Popover>
-          </div>
-        </div>
+        <Toolbar
+          table={table}
+          servers={servers}
+          dbs={dbs}
+          selectedServer={selectedServer}
+          selectedDb={selectedDb}
+          onServerChange={setSelectedServer}
+          onDbChange={setSelectedDb}
+        />
 
         <div className="flex-1 overflow-auto px-(--margin-x) py-4">
           {loading && (
@@ -406,26 +212,26 @@ export default function UsersPermissions() {
               در حال بارگذاری...
             </div>
           )}
+
           {error && (
             <div className="flex flex-col items-center justify-center h-32 text-red-500 gap-2">
               <span>{error}</span>
-              <button className="btn btn-sm btn-outline" onClick={fetchData}>
-                تلاش مجدد
-              </button>
             </div>
           )}
+
           {debugInfo && (
             <div className="mb-3 px-3 py-2 text-xs text-gray-500 bg-gray-50 dark:bg-dark-700 rounded-lg border border-gray-200 dark:border-dark-border">
               {debugInfo}
             </div>
           )}
+
           {!loading && !error && data && (
             <Card className="flex flex-col">
               <div className="table-wrapper min-w-full grow overflow-x-auto">
                 <Table
                   hoverable
                   dense={tableSettings.enableRowDense}
-                  className="w-full text-right"
+                  className="w-auto text-right mx-auto"
                 >
                   <THead>
                     {table.getHeaderGroups().map((headerGroup) => (
@@ -434,7 +240,7 @@ export default function UsersPermissions() {
                           <Th
                             key={header.id}
                             className={clsx(
-                              "dark:bg-dark-800 dark:text-dark-100 bg-gray-200 font-semibold text-gray-800 uppercase first:ltr:rounded-tl-lg last:ltr:rounded-tr-lg first:rtl:rounded-tr-lg last:rtl:rounded-tl-lg",
+                              "dark:bg-dark-800 dark:text-dark-100 bg-gray-200 font-semibold text-gray-800 uppercase text-center first:ltr:rounded-tl-lg last:ltr:rounded-tr-lg first:rtl:rounded-tr-lg last:rtl:rounded-tl-lg",
                               header.column.getCanPin() && [
                                 header.column.getIsPinned() === "left" &&
                                   "sticky z-2 ltr:left-0 rtl:right-0",
@@ -445,12 +251,12 @@ export default function UsersPermissions() {
                           >
                             {header.column.getCanSort() ? (
                               <div
-                                className="flex cursor-pointer items-center space-x-3 select-none"
+                                className="flex cursor-pointer items-center justify-center gap-1 select-none"
                                 onClick={
                                   header.column.getToggleSortingHandler()
                                 }
                               >
-                                <span className="flex-1">
+                                <span>
                                   {header.isPlaceholder
                                     ? null
                                     : flexRender(
@@ -478,18 +284,15 @@ export default function UsersPermissions() {
                   </THead>
                   <TBody>
                     {table.getRowModel().rows.map((row) => (
-                      <tr
+                      <Tr
                         key={row.id}
-                        className={clsx(
-                          "dark:border-b-dark-500 relative border-y border-transparent border-b-gray-200",
-                          row.getIsExpanded() && "border-dashed",
-                        )}
+                        className="dark:border-b-dark-500 relative border-y border-transparent border-b-gray-200"
                       >
                         {row.getVisibleCells().map((cell) => (
                           <Td
                             key={cell.id}
                             className={clsx(
-                              "relative",
+                              "relative text-center",
                               cell.column.getCanPin() && [
                                 cell.column.getIsPinned() === "left" &&
                                   "sticky z-2 ltr:left-0 rtl:right-0",
@@ -514,24 +317,12 @@ export default function UsersPermissions() {
                             )}
                           </Td>
                         ))}
-                      </tr>
+                      </Tr>
                     ))}
-                    {table.getRowModel().rows.map((row) =>
-                      row.getIsExpanded() ? (
-                        <tr key={`${row.id}-expanded`}>
-                          <td
-                            colSpan={row.getVisibleCells().length}
-                            className="p-0"
-                          >
-                            <SubRow row={row} />
-                          </td>
-                        </tr>
-                      ) : null,
-                    )}
                   </TBody>
                 </Table>
               </div>
-              {table.getCoreRowModel().rows.length > 0 && (
+              {data?.pagination && data.pagination.total > 0 && (
                 <div className="px-4 pb-4 sm:px-5 sm:pt-4 pt-4">
                   <PaginationSection table={table} />
                 </div>

@@ -66,6 +66,22 @@ export const docs: NavigationTree = {
       icon: "docs.users-permissions",
     },
     {
+      id: "docs.knowledge-base",
+      path: path(ROOT_DOCS, "/knowledge-base"),
+      type: "item",
+      title: "پایگاه دانش",
+      transKey: "nav.docs.knowledge-base",
+      icon: "docs.knowledge-base",
+    },
+    {
+      id: "docs.search",
+      path: path(ROOT_DOCS, "/search"),
+      type: "item",
+      title: "جستجو",
+      transKey: "nav.docs.search",
+      icon: "docs.search",
+    },
+    {
       id: "docs-dividers",
       type: "divider",
     },

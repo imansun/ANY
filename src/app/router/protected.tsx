@@ -981,6 +981,20 @@ const protectedRoutes: RouteObject = {
                   .default,
               }),
             },
+            {
+              path: "search",
+              lazy: async () => ({
+                Component: (await import("@/app/pages/docs/search"))
+                  .default,
+              }),
+            },
+            {
+              path: "knowledge-base",
+              lazy: async () => ({
+                Component: (await import("@/app/pages/docs/knowledge-base"))
+                  .default,
+              }),
+            },
           ],
         },
       ],

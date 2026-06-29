@@ -4,6 +4,7 @@ import {
   BellAlertIcon,
   CubeIcon,
   UserIcon as HiUserIcon,
+  MagnifyingGlassIcon as SearchIcon,
 } from "@heroicons/react/24/outline";
 import { TbCoins, TbDevices, TbPalette } from "react-icons/tb";
 
@@ -163,6 +164,8 @@ export const navigationIcons: Record<string, ElementType> = {
   "docs.audit-logs": DocIcon,
   "docs.help-center": QuestionIcon,
   "docs.users-permissions": PeopleIcon,
+  "docs.search": SearchIcon,
+  "docs.knowledge-base": DocumentAddIcon,
   "docs.attributions": AttributionsIcon,
   "docs.changelogs": ChangelogsIcon,
   "settings.general": HiUserIcon,

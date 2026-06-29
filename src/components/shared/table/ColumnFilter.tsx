@@ -12,7 +12,7 @@ import { Fragment } from "react";
 import { Column } from "@tanstack/react-table";
 
 // Local Imports
-import { Button, Checkbox, Input } from "@/components/ui";
+import { Button, Checkbox } from "@/components/ui";
 import { DatePicker } from "../form/Datepicker/Datepicker";
 
 // ----------------------------------------------------------------------
@@ -52,7 +52,7 @@ export function ColumnFilter({ column }: { column: Column<any> }) {
               </Button>
             ) : undefined
           }
-          className="text-xs-plus min-w-[8rem] rounded-none border-0 border-b px-0 pb-1.5 ltr:pr-5! rtl:pl-5!"
+          className="text-xs-plus min-w-[8rem] rounded-none border-0 border-b px-0 pb-1.5 ltr:pr-5! rtl:pl-5! text-center"
           placeholder="محدوده تاریخ"
         />
       </div>
@@ -60,33 +60,20 @@ export function ColumnFilter({ column }: { column: Column<any> }) {
   }
 
   if (column.columnDef.filterColumn === "numberRange") {
+    const val = columnFilterValue?.[0] ?? "";
     return (
-      <div className="flex gap-2">
-        <Input
+      <div className="flex justify-center">
+        <input
           type="number"
-          value={columnFilterValue?.[0] ?? ""}
-          onChange={(e) =>
-            column.setFilterValue((old: any) => [e.target.value, old?.[1]])
-          }
+          defaultValue={val}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              const v = (e.target as HTMLInputElement).value;
+              column.setFilterValue([v, v]);
+            }
+          }}
           placeholder="حداقل"
-          classNames={{
-            root: "mt-0.5",
-            input:
-              "text-xs-plus min-w-[4rem] rounded-none border-0 border-b px-0 pb-1.5",
-          }}
-        />
-        <Input
-          type="number"
-          value={columnFilterValue?.[1] ?? ""}
-          onChange={(e) =>
-            column.setFilterValue((old: any) => [old?.[0], e.target.value])
-          }
-          placeholder="حداکثر"
-          classNames={{
-            root: "mt-0.5",
-            input:
-              "text-xs-plus min-w-[4rem] rounded-none border-0 border-b px-0 pb-1.5",
-          }}
+          className="text-xs-plus min-w-[4rem] rounded-none border-0 border-b px-0 pb-1.5 mt-0.5 bg-transparent outline-hidden text-center"
         />
       </div>
     );
@@ -109,7 +96,7 @@ export function ColumnFilter({ column }: { column: Column<any> }) {
             <div className="relative mt-0.5">
               <ListboxButton
                 className={clsx(
-                  "text-xs-plus focus-visible:border-primary-600 dark:focus-visible:border-primary-500 relative w-40 cursor-pointer rounded-none border-b pt-2 pb-1.5 text-start outline-hidden transition-colors focus:outline-hidden ltr:pr-6 rtl:pl-6",
+                  "text-xs-plus focus-visible:border-primary-600 dark:focus-visible:border-primary-500 relative w-40 cursor-pointer rounded-none border-b pt-2 pb-1.5 text-center outline-hidden transition-colors focus:outline-hidden ltr:pr-6 rtl:pl-6",
                   open
                     ? "border-primary-600 dark:border-primary-500"
                     : "dark:border-dark-450 dark:hover:border-dark-400 border-gray-300 hover:border-gray-400",
@@ -176,16 +163,18 @@ export function ColumnFilter({ column }: { column: Column<any> }) {
     );
   }
   return (
-    <Input
+    <input
       type="text"
-      value={columnFilterValue ?? ""}
-      onChange={(e) => column.setFilterValue(e.target.value)}
-      placeholder="جستجو..."
-      classNames={{
-        root: "mt-0.5",
-        input:
-          "text-xs-plus min-w-[4rem] rounded-none border-0 border-b px-0 pb-1.5",
+      defaultValue={columnFilterValue ?? ""}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          column.setFilterValue((e.target as HTMLInputElement).value);
+        }
       }}
+      placeholder="جستجو..."
+      className={clsx(
+        "text-xs-plus min-w-[4rem] rounded-none border-0 border-b px-0 pb-1.5 mt-0.5 bg-transparent outline-hidden text-center",
+      )}
     />
   );
 }

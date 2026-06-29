@@ -1,7 +1,7 @@
 {
   "nav": {
     "dashboards": {
-      "dashboards": "Dashboards",
+      "dashboards": "Reports",
       "sales": "Sales",
       "crm-analytics": "CRM Analytics",
       "orders": "Orders",
@@ -187,7 +187,9 @@
       "attributions": "Attributions",
       "changelogs": "Changelogs",
       "help-center": "Help Center",
-      "users-permissions": "Users & Permissions"
+      "users-permissions": "Users & Permissions",
+      "search": "Search",
+      "audit-logs": "Audit Logs"
     },
     "settings": {
       "settings": "Settings",

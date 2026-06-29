@@ -122,10 +122,52 @@ export default function HelpCenter() {
     if (!q || q.length < 2) { setSearchResults([]); setSearching(false); return; }
     setSearching(true);
     try {
-      const res = await axios.get(`/help-center/${encodeURIComponent(selectedServer)}/${encodeURIComponent(selectedDb)}/search`, { params: { q } });
+      const res = await axios.get(`/help-center/${encodeURIComponent(selectedServer)}/search-all`, { params: { q } });
       setSearchResults(res.data?.value ?? res.data ?? []);
     } catch { setSearchResults([]); }
     setSearching(false);
+  }, [selectedServer]);
+
+  const onSearchResultSelect = useCallback(async (result: { database: string; schema: string; tableName: string; schemaName?: string; module?: string }) => {
+    setSearchQuery("");
+    setSearchResults([]);
+    setViewMode("detail");
+
+    const dbChanged = result.database !== selectedDb;
+    if (dbChanged) setSelectedDb(result.database);
+
+    const schemaInfo: SchemaInfo = {
+      schema: result.schema,
+      name: result.schemaName || result.schema,
+      nameEn: result.schema,
+      description: "",
+      module: result.module || "",
+      tableCount: 0,
+    };
+    setSelectedSchema(schemaInfo);
+
+    const tableInfo: SchemaTable = {
+      tableName: result.tableName,
+      description: "",
+      category: "",
+    };
+    setSelectedTable(tableInfo);
+
+    if (dbChanged) {
+      try {
+        const schemasRes = await axios.get(`/help-center/${encodeURIComponent(selectedServer)}/${encodeURIComponent(result.database)}/schemas`);
+        setSchemas(schemasRes.data?.value ?? schemasRes.data ?? []);
+      } catch { setSchemas([]); }
+    }
+
+    try {
+      const res = await axios.get(
+        `/help-center/${encodeURIComponent(selectedServer)}/${encodeURIComponent(result.database)}/tables/${result.schema}/${result.tableName}`
+      );
+      setTableDetail(res.data);
+    } catch {
+      setTableDetail(null);
+    }
   }, [selectedServer, selectedDb]);
 
   return (
@@ -151,6 +193,7 @@ export default function HelpCenter() {
             onBackToTables={onBackToTables}
             searchQuery={searchQuery}
             onSearch={onSearch}
+            onSearchResultSelect={onSearchResultSelect}
             searchResults={searchResults}
             searching={searching}
           />
@@ -167,7 +210,13 @@ export default function HelpCenter() {
               />
             )}
             {viewMode === "detail" && selectedTable && tableDetail && (
-              <TableDetail table={selectedTable} detail={tableDetail} schema={selectedSchema!} />
+              <TableDetail
+                table={selectedTable}
+                detail={tableDetail}
+                schema={selectedSchema!}
+                serverName={selectedServer}
+                dbName={selectedDb}
+              />
             )}
           </div>
         </main>
